@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    container: wpilib/systemcore-cross-ubuntu:2027-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Add repository to git safe directories
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Grant execute permission for gradlew and scripts
+        run: chmod +x gradlew scripts/*.sh
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          gradle-home-cache-includes: |
+            caches
+            notifications
+            wrapper/dists
+
+      - name: Format check
+        run: ./scripts/ci-gradle.sh spotlessCheck
+
+      - name: Build and test
+        run: ./scripts/ci-gradle.sh build
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: build/reports/tests/test
+          if-no-files-found: ignore
+          retention-days: 14

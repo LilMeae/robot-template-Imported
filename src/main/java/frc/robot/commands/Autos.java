@@ -4,14 +4,20 @@
 
 package frc.robot.commands;
 
-import org.wpilib.command2.Command;
-import org.wpilib.command2.Commands;
-import frc.robot.subsystems.ExampleSubsystem;
+import frc.robot.mechanisms.ExampleMechanism;
+import org.wpilib.command3.Command;
 
+/** Factories for autonomous commands. Autonomous OpModes schedule these. */
 public final class Autos {
-  /** Example static factory for an autonomous command. */
-  public static Command exampleAuto(ExampleSubsystem subsystem) {
-    return Commands.sequence(subsystem.exampleMethodCommand(), new ExampleCommand(subsystem));
+  /**
+   * Example static factory for an autonomous command.
+   *
+   * @param mechanism the mechanism the routine controls
+   * @return a command that owns the mechanism for the whole routine
+   */
+  public static Command exampleAuto(ExampleMechanism mechanism) {
+    return Command.sequence(mechanism.exampleMethodCommand(), mechanism.exampleCommand())
+        .named("Example Auto");
   }
 
   private Autos() {

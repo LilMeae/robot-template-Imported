@@ -1,0 +1,23 @@
+# Team 610 CODEOWNERS
+#
+# Replace @MonsterV82152 with the appropriate team handles when the programming
+# leadership team is created. Keep the default owner valid so GitHub can always
+# request a reviewer.
+
+* @MonsterV82152
+
+# Shared and high-risk files
+/build.gradle                     @MonsterV82152
+/settings.gradle                  @MonsterV82152
+/gradle/                          @MonsterV82152
+/vendordeps/                      @MonsterV82152
+/.github/                         @MonsterV82152
+/AGENTS.md                        @MonsterV82152
+/docs/standards/                  @MonsterV82152
+/docs/hardware/                   @MonsterV82152
+
+# Mechanism ownership
+# Add the mechanism lead handle when the lead is assigned. Example:
+# /src/main/java/frc/robot/mechanisms/drive/    @Team610/drive-lead
+# /src/main/java/frc/robot/mechanisms/intake/   @Team610/intake-lead
+# /src/main/java/frc/robot/mechanisms/shooter/  @Team610/shooter-lead
