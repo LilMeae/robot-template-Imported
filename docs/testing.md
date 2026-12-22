@@ -75,12 +75,14 @@ import org.wpilib.simulation.DriverStationSim;
 
 class ExampleMechanismTest {
   private final Scheduler m_scheduler = Scheduler.getDefault();
+  private ExampleMechanismIOSim m_io;
   private ExampleMechanism m_mechanism;
 
   @BeforeEach
   void setUp() {
     assertTrue(HAL.initialize());
-    m_mechanism = new ExampleMechanism();
+    m_io = new ExampleMechanismIOSim();
+    m_mechanism = new ExampleMechanism(m_io);
     // Commands that require a mechanism cannot run while the robot is disabled.
     DriverStationSim.setDsAttached(true);
     DriverStationSim.setRobotMode(RobotMode.TELEOPERATED);
@@ -113,6 +115,7 @@ Guidelines:
 - Enable the simulated robot before scheduling a command that requires a mechanism. Otherwise the scheduler refuses it.
 - Check the result of `schedule(...)`. A refused command also counts as "not running", which can hide a failure.
 - `Scheduler.getDefault()` is shared by every test in the JVM. Ask a mechanism for its running commands instead of asking the scheduler, or use `Scheduler.createIndependentScheduler()`.
+- Give the mechanism its `IOSim` class. Change the simulated sensor, call `updateInputs()`, then check the behavior.
 - Create simulation objects such as `PWMSim`, `DCMotorSim`, or `DoubleSolenoidSim` for hardware.
 - Close resources in `@AfterEach` if the mechanism implements `AutoCloseable`.
 - Cancel scheduled commands in `@AfterEach` to keep tests isolated.

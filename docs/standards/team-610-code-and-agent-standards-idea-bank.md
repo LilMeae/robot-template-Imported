@@ -129,7 +129,7 @@ The tables above are the dated 2026 baseline and are kept as history. See [ADR-0
 | --- | --- |
 | Toolchain | WPILib 2027.1-1.0-beta, Java 25, Gradle 9.4.1 |
 | Vendor libraries | Only `CommandsV3.json` |
-| Robot code | `ExampleMechanism`, `Autos`, three example OpModes, `SchedulerTelemetry` |
+| Robot code | `ExampleMechanism` with an IO layer, `Autos`, three example OpModes, `SchedulerTelemetry` |
 | Tests | `ExampleMechanismTest`, `SchedulerTelemetryTest`, `RobotTest` |
 | Formatting | Spotless 8.11.0 with google-java-format 1.30.0 |
 

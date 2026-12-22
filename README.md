@@ -65,7 +65,7 @@ src/main/java/frc/robot/
   Robot.java              Loop order and scheduler wiring
   RobotContainer.java     Mechanism, command, and controller wiring
   Constants.java          Global constants
-  mechanisms/             Mechanism code
+  mechanisms/             Mechanism code and hardware IO classes
   commands/               Multi-mechanism and autonomous command factories
   opmodes/                Autonomous, teleop, and utility OpModes
   util/                   Small shared utilities

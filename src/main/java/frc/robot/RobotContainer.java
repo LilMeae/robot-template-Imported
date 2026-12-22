@@ -6,8 +6,11 @@ package frc.robot;
 
 import frc.robot.Constants.OperatorConstants;
 import frc.robot.mechanisms.ExampleMechanism;
+import frc.robot.mechanisms.ExampleMechanismIOBlank;
+import frc.robot.mechanisms.ExampleMechanismIOSim;
 import org.wpilib.command3.Trigger;
 import org.wpilib.command3.button.CommandXboxController;
+import org.wpilib.framework.RobotBase;
 
 /**
  * This class is where the bulk of the robot should be declared. Since Command-based is a
@@ -18,7 +21,7 @@ import org.wpilib.command3.button.CommandXboxController;
  */
 public class RobotContainer {
   // The robot's mechanisms are defined here...
-  private final ExampleMechanism m_exampleMechanism = new ExampleMechanism();
+  private final ExampleMechanism m_exampleMechanism;
 
   // Replace with CommandGamepad or CommandJoystick if needed
   private final CommandXboxController m_driverController =
@@ -26,6 +29,12 @@ public class RobotContainer {
 
   /** The container for the robot. Contains mechanisms, OI devices, and trigger bindings. */
   public RobotContainer() {
+    // Choose the hardware implementation for each mechanism. The example has no real hardware, so
+    // it uses the blank one on the robot. Replace that with the real implementation.
+    m_exampleMechanism =
+        new ExampleMechanism(
+            RobotBase.isReal() ? new ExampleMechanismIOBlank() : new ExampleMechanismIOSim());
+
     // Idle until a command is requested, so that nothing moves on enable. Set this explicitly: the
     // scheduler runs no default command for a mechanism that never had one set.
     m_exampleMechanism.setDefaultCommand(m_exampleMechanism.idle());
@@ -54,11 +63,6 @@ public class RobotContainer {
   /** Updates every mechanism's inputs. Called once per loop, before the scheduler runs. */
   public void updateInputs() {
     m_exampleMechanism.updateInputs();
-  }
-
-  /** Updates every mechanism's simulated hardware. Called once per loop in simulation only. */
-  public void updateSimulation() {
-    m_exampleMechanism.updateSimulation();
   }
 
   /**

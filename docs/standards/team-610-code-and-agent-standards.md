@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Active, v0.2 |
+| Status | Active, v0.3 |
 | Effective date | 2026-11-04 |
 | Owner | Programming leadership |
 | Review cadence | Before kickoff each season, and after any major incident |
@@ -91,6 +91,7 @@ Rules:
 - Do wiring, default commands, and controller bindings in `RobotContainer`.
 - Put mode-specific behavior and autonomous routines in OpModes. Start commands in `start()`. Do not bind triggers in an OpMode constructor, because they accumulate after each disable.
 - Commands express intent and call mechanism methods. Commands do not touch hardware directly.
+- Give each mechanism an IO interface with real and simulated implementations. Only IO implementations use vendor or HAL classes.
 - Mechanisms own their hardware. Keep actuator methods private and expose command factories and read-only state.
 - Commands declare requirements through the mechanism's `run(...)` or through `Command.requiring(...)`. One command controls a mechanism at a time. Use `parallel` only for independent mechanisms.
 - Every loop in a command yields. Every command that moves something restores the safe state with `.whenExited(...)`.
@@ -108,7 +109,7 @@ Rules:
 1. Create `mechanisms/<name>/<Name>Mechanism.java`.
 2. Put hardware IDs and tunables in a dedicated constants file or inner class.
 3. Add the hardware rows to `docs/hardware/README.md`.
-4. Implement a safe constructor, `updateInputs()`, and `stop()`.
+4. Create the IO interface with real and simulated implementations, then implement a safe constructor, `updateInputs()`, and `stop()`.
 5. Add tests under `src/test/java/frc/robot/mechanisms/<name>/`.
 6. Wire the mechanism into `RobotContainer`: construction, default command, and `updateInputs()`.
 7. Add commands or command factories for its behavior.
@@ -295,3 +296,4 @@ A change is done when:
 | --- | --- | --- |
 | 2026-11-04 | 0.1 | Initial adopted standard; formatter, CI, test, agent contract, safety, and docs baseline. |
 | 2026-12-22 | 0.2 | WPILib 2027, Java 25, Commands v3 mechanisms, OpModes, and Systemcore. See [ADR-0002](../decisions/0002-adopt-wpilib-2027-commands-v3.md). |
+| 2026-12-22 | 0.3 | IO layer for every mechanism. See [ADR-0003](../decisions/0003-adopt-io-layer.md). |

@@ -23,13 +23,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `SchedulerTelemetry`, which records command events and scheduler state to the data log.
 - `RobotTest`, which runs the whole program in simulation, and `SchedulerTelemetryTest`.
 - ADR-0002 for WPILib 2027, Commands v3, and OpModes.
+- AdvantageKit-style IO layer: `ExampleMechanismIO` with simulated and blank implementations, tests, and ADR-0003. The AdvantageKit library is not installed, because it has no release for this WPILib version.
 
 ### Changed
 
 - Migrated to WPILib 2027.1-1.0-beta, Java 25, Gradle 9.4.1, and Systemcore.
 - Replaced Commands v2 with Commands v3. `ExampleSubsystem` is now `ExampleMechanism`, and `ExampleCommand` is now the factory method `exampleCommand()`.
 - `Robot` extends `OpModeRobot`. Autonomous is selected on the Driver Station.
-- Mechanisms have no `periodic()`. `RobotContainer` calls `updateInputs()` before the scheduler runs, and `updateSimulation()` in simulation.
+- Mechanisms have no `periodic()`. `RobotContainer` calls `updateInputs()` before the scheduler runs. Simulated hardware lives in the `IOSim` classes.
 - `Autos.exampleAuto` is a Commands v3 sequence that owns its mechanism for the whole routine.
 - Ported `ExampleSubsystemTest` to `ExampleMechanismTest` and added interruption and disable tests.
 - Desktop simulation runs with `./gradlew run` instead of `./gradlew simulateJava`.
@@ -38,7 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `build.gradle` now enforces formatting and UTF-8 compilation.
 - `scripts/setup-env.sh` now prefers the WPILib 2027 bundled JDK, rejects a `JAVA_HOME` that is not JDK 25, and no longer depends on the old Android project JDK.
 - Rewrote `docs/architecture.md` for mechanisms, OpModes, scopes, and coroutine commands.
-- Team standard is now v0.2. `AGENTS.md`, README, testing, controls, and safety documents match WPILib 2027.
+- Team standard is now v0.3. `AGENTS.md`, README, testing, controls, and safety documents match WPILib 2027.
 - The hardware registry lists Systemcore and has a CAN bus column.
 
 ### Removed

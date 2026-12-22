@@ -18,12 +18,14 @@ import org.wpilib.simulation.DriverStationSim;
 
 class ExampleMechanismTest {
   private final Scheduler m_scheduler = Scheduler.getDefault();
+  private ExampleMechanismIOSim m_io;
   private ExampleMechanism m_mechanism;
 
   @BeforeEach
   void setUp() {
     assertTrue(HAL.initialize());
-    m_mechanism = new ExampleMechanism();
+    m_io = new ExampleMechanismIOSim();
+    m_mechanism = new ExampleMechanism(m_io);
     // Commands that require a mechanism cannot run while the robot is disabled.
     setEnabled(true);
   }
@@ -38,6 +40,26 @@ class ExampleMechanismTest {
   @Test
   void exampleConditionStartsFalse() {
     assertFalse(m_mechanism.exampleCondition());
+  }
+
+  @Test
+  void exampleConditionFollowsSensorAfterUpdate() {
+    m_io.setSensorTriggered(true);
+    // Only the cached inputs count, so nothing changes until they are updated.
+    assertFalse(m_mechanism.exampleCondition());
+
+    m_mechanism.updateInputs();
+
+    assertTrue(m_mechanism.exampleCondition());
+  }
+
+  @Test
+  void exampleConditionIsFalseWithoutHardware() {
+    ExampleMechanism mechanism = new ExampleMechanism(new ExampleMechanismIOBlank());
+
+    mechanism.updateInputs();
+
+    assertFalse(mechanism.exampleCondition());
   }
 
   @Test

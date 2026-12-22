@@ -17,7 +17,7 @@ Do not write an ADR for routine code changes.
 
 ## Naming
 
-Use `NNNN-short-title.md`, for example `0002-adopt-advantagekit.md`. Number sequentially.
+Use `NNNN-short-title.md`, for example `0004-adopt-advantagekit.md`. Number sequentially.
 
 ## Template
 
@@ -55,3 +55,4 @@ How will we know this decision was correct? What test, metric, or event will con
 | --- | --- | --- |
 | [0001](0001-adopt-agent-contract.md) | Accepted | Use a repository-enforced agent contract with human gates. |
 | [0002](0002-adopt-wpilib-2027-commands-v3.md) | Proposed | Use WPILib 2027, Commands v3 mechanisms, and OpModes. |
+| [0003](0003-adopt-io-layer.md) | Proposed | Give every mechanism an AdvantageKit-style IO layer. |

@@ -62,10 +62,4 @@ public class Robot extends OpModeRobot {
 
     m_schedulerTelemetry.update();
   }
-
-  /** This function is called periodically whilst in simulation. */
-  @Override
-  public void simulationPeriodic() {
-    m_robotContainer.updateSimulation();
-  }
 }

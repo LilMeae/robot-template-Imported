@@ -67,6 +67,7 @@ source scripts/setup-env.sh
 - Every loop in a command calls `coroutine.yield()` or another waiting method. A loop that does not yield freezes the robot.
 - Do not bind triggers in an OpMode constructor. See the scopes section of `docs/architecture.md`.
 - Constants belong in `Constants`; no magic numbers.
+- Access hardware only in a mechanism's IO implementation. Mechanisms read sensors only from their cached inputs.
 - Log inputs and key outputs with unique names.
 - Keep `Robot` thin. Do not put robot logic in `Robot.java`.
 

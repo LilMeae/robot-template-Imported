@@ -5,7 +5,7 @@
 | Status | Living document |
 | Owner | Programming leadership |
 | Last reviewed | 2026-11-04 |
-| Related | [`standards/team-610-code-and-agent-standards.md`](standards/team-610-code-and-agent-standards.md), [ADR-0002](decisions/0002-adopt-wpilib-2027-commands-v3.md) |
+| Related | [`standards/team-610-code-and-agent-standards.md`](standards/team-610-code-and-agent-standards.md), [ADR-0002](decisions/0002-adopt-wpilib-2027-commands-v3.md), [ADR-0003](decisions/0003-adopt-io-layer.md) |
 
 ## Purpose
 
@@ -26,7 +26,10 @@ Constants.java
   Holds robot-wide constants.
 
 mechanisms/ExampleMechanism.java
-  Example mechanism with no hardware. Holds its single-mechanism command factories.
+  Example mechanism. Holds its single-mechanism command factories.
+
+mechanisms/ExampleMechanismIO.java
+  Hardware interface and its inputs. IOSim simulates the hardware; IOBlank does nothing.
 
 commands/Autos.java
   Example autonomous command factory.
@@ -48,7 +51,7 @@ Driver Station
   |  OpMode selection        controllers
   v                               |
 OpModes ----------+               v
-                  +--->  RobotContainer  --->  Commands  --->  Mechanisms  --->  Hardware
+                  +--->  RobotContainer  --->  Commands  --->  Mechanisms  --->  IO  --->  Hardware
                                   ^                                |
                                   |                                v
                           Robot / Scheduler                 Sensors and logs
@@ -60,24 +63,23 @@ Each loop runs in this order:
 2. `RobotContainer.updateInputs()`, so triggers and commands see this loop's sensor data.
 3. `Scheduler.getDefault().run()`: triggers, then default commands, then running commands.
 4. `SchedulerTelemetry.update()`.
-5. `RobotContainer.updateSimulation()`, in simulation only.
 
 ## Layer responsibilities
 
 | Layer | Owns | Must not do |
 | --- | --- | --- |
 | `Robot` | Loop order, `Scheduler.run()`, data log startup | Mechanism logic, controller bindings, mode-specific behavior |
-| `RobotContainer` | Mechanism construction, default commands, controller bindings | Mechanism control algorithms, autonomous selection |
+| `RobotContainer` | Mechanism construction, choice of IO implementation, default commands, controller bindings | Mechanism control algorithms, autonomous selection |
 | OpModes | What one autonomous, teleop, or utility selection does | Hardware access, trigger bindings in the constructor |
 | Commands | Intent, sequencing, timeouts, requirements | Direct motor or sensor access |
-| Mechanisms | Hardware ownership, safe state, control logic, single-mechanism command factories, telemetry | Global static access, writes to another mechanism's motors |
+| Mechanisms | Hardware ownership through an IO object, safe state, control logic, single-mechanism command factories, telemetry | Vendor or HAL calls, global static access, writes to another mechanism's motors |
 | Constants | Immutable robot-wide values | Mutable state or behavior |
-| IO layer (when adopted) | Hardware reads and writes, simulation, replay | Command logic or driver intent |
+| IO layer | Hardware reads and writes, simulation | Command logic or driver intent |
 
 ## Rules
 
 1. **Keep `Robot` thin.** It should contain the loop order and scheduler wiring, not robot behavior.
-2. **Mechanisms own hardware.** Only a mechanism talks to its motors and sensors. Keep actuator methods private and expose commands and read-only state.
+2. **Mechanisms own hardware.** Only a mechanism talks to its motors and sensors, and only through its IO object. Keep actuator methods private and expose commands and read-only state.
 3. **Commands declare requirements.** `run(...)` and `runRepeatedly(...)` on a mechanism do this automatically. For several mechanisms use `Command.requiring(...)`. Use `Command.noRequirements(...)` only for work that owns no hardware.
 4. **One command per mechanism.** A conflicting command of equal or higher priority interrupts the running one. A lower-priority command is discarded.
 5. **Set a safe default command explicitly.** Call `setDefaultCommand` in `RobotContainer` with `idle()`, manual drive, or a documented hold. It must not move a mechanism on enable without driver input. Give it a priority below `Command.DEFAULT_PRIORITY`, or it blocks normal commands. In 2027.1-1.0-beta a mechanism with no default set runs nothing at all, although the Javadoc says it idles.
@@ -87,7 +89,7 @@ Each loop runs in this order:
 9. **Single-threaded by default.** Do not create threads without approval and a documented reason. Never touch the `Scheduler` from another thread.
 10. **Log with unique names.** Log inputs and key outputs once per mechanism. Avoid duplicate NetworkTables keys.
 11. **Document hardware.** Every CAN bus and ID, PWM/DIO/analog channel, pneumatics channel, and PDH channel belongs in [`hardware/README.md`](hardware/README.md).
-12. **Record major decisions.** Use [`decisions/`](decisions/) for choices such as the IO layer, logging framework, path planner, or vision system.
+12. **Record major decisions.** Use [`decisions/`](decisions/) for choices such as the logging framework, path planner, or vision system.
 13. **Keep `RobotContainer` readable.** Split bindings by controller or mechanism if the constructor gets busy.
 
 ## Scopes
@@ -107,16 +109,34 @@ Commands v3 ties every command, trigger binding, and default command to the scop
 1. Create `src/main/java/frc/robot/mechanisms/<name>/<Name>Mechanism.java` that implements `Mechanism`.
 2. Put hardware IDs and tunables in `constants/<Name>Constants.java` or a dedicated inner class.
 3. Add the hardware rows to `docs/hardware/README.md`.
-4. In the constructor, configure motors and sensors with safe defaults, current limits, neutral modes, and inversion.
-5. Implement `updateInputs()` for sensor reads and telemetry, and call it from `RobotContainer.updateInputs()`. Mechanisms have no `periodic()`, so nothing calls it for you. Keep it short and do not command actuators there.
+4. Create the IO classes described in [IO layer](#io-layer). In the real implementation's constructor, configure motors and sensors with safe defaults, current limits, neutral modes, and inversion.
+5. Take the IO object in the mechanism's constructor. Implement `updateInputs()` with `m_io.updateInputs(m_inputs)`, and call it from `RobotContainer.updateInputs()`. Mechanisms have no `periodic()`, so nothing calls it for you. Keep it short and do not command actuators there.
 6. Implement a private `stop()` and any safe-state method.
 7. Add command factories for its behavior.
-8. Create the mechanism in `RobotContainer` and set its default command.
+8. Create the mechanism in `RobotContainer` with the IO implementation for the robot and for simulation, and set its default command.
 9. Add tests under `src/test/java/frc/robot/mechanisms/<name>/`.
 10. Run `./gradlew spotlessApply` and `./gradlew build`.
 11. Update this document and `docs/hardware/README.md`.
 
 If two actuators can move independently, give each its own mechanism.
+
+## IO layer
+
+Each mechanism reaches its hardware through an IO interface. The structure and names follow AdvantageKit, but the AdvantageKit library is not installed. See [ADR-0003](decisions/0003-adopt-io-layer.md).
+
+| Class | Purpose |
+| --- | --- |
+| `<Name>IO` | Interface with `updateInputs(inputs)` and one `void` method per actuator action |
+| `<Name>IO.<Name>IOInputs` | Public fields for everything read from hardware, each with a safe default |
+| `<Name>IO<Hardware>` | Real hardware, for example `ElevatorIOTalonFX` |
+| `<Name>IOSim` | Simulated hardware |
+| `<Name>IOBlank` | Does nothing. For hardware that is not on the robot |
+
+- Only IO implementations may use vendor or HAL classes.
+- Read sensors only in `updateInputs`. The mechanism uses the values in `m_inputs`, so a whole loop sees the same data.
+- Actuator methods return `void`. If the mechanism needs to know a result, add an input for it.
+- Put the unit in the name of every numeric field, for example `positionMeters`.
+- Keep decisions in the mechanism. An IO class only reads and writes.
 
 ## Adding a command
 
@@ -171,7 +191,7 @@ Every mode needs at least one OpMode. The robot does nothing in a mode with no O
 
 - WPILib DataLog records Driver Station state, joysticks, NetworkTables, and scheduler activity. Files are written to `logs/` in simulation.
 - `SchedulerTelemetry` writes `Scheduler/Events` (scheduled, completed, interrupted, canceled, failed) and `Scheduler/State` (what is running each loop). To find out why a command stopped, look for its `Interrupted` event, which names the command that interrupted it.
-- The framework for logging mechanism inputs and outputs is not chosen yet. Use AdvantageKit or WPILib Telemetry/Epilogue consistently. Pick one and document it.
+- The framework for logging mechanism inputs and outputs is not chosen yet. Use AdvantageKit or WPILib Telemetry/Epilogue consistently. Pick one and document it. AdvantageKit had no release for this WPILib version on 2026-12-22.
 - Log mechanism inputs and key outputs.
 - Use unique, stable key names. Do not rename keys casually; dashboards and logs depend on them.
 - Keep log volume reasonable. Do not log high-frequency data you never review.
@@ -179,7 +199,7 @@ Every mode needs at least one OpMode. The robot does nothing in a mode with no O
 ## Simulation
 
 - Use WPILib simulation classes for mechanisms, for example `DCMotorSim`, `ElevatorSim`, `FlywheelSim`, and `SingleJointedArmSim`.
-- Keep simulation code in the IO layer or `updateSimulation()`, not scattered through commands.
+- Keep simulation code in the `IOSim` classes, not scattered through commands.
 - Run `./gradlew run` when behavior, commands, or autonomous code changes. It replaces `simulateJava`, which was removed in 2027.
 - Autonomous routines should be exercised in simulation before a full-speed robot test.
 
@@ -197,13 +217,13 @@ Every mode needs at least one OpMode. The robot does nothing in a mode with no O
 
 - WPILib 2027.1-1.0-beta is a beta. APIs may change before the final release.
 - There is no robot-specific mechanism yet.
-- There is no IO layer yet. Adopt it for new mechanisms and retrofit existing ones as they are touched.
 - There is no logging framework for mechanism data yet. Choose one before the first competition mechanism is integrated.
 
 ## Related documents
 
 - [`standards/team-610-code-and-agent-standards.md`](standards/team-610-code-and-agent-standards.md)
 - [`decisions/0002-adopt-wpilib-2027-commands-v3.md`](decisions/0002-adopt-wpilib-2027-commands-v3.md)
+- [`decisions/0003-adopt-io-layer.md`](decisions/0003-adopt-io-layer.md)
 - [`controls.md`](controls.md)
 - [`hardware/README.md`](hardware/README.md)
 - [`testing.md`](testing.md)

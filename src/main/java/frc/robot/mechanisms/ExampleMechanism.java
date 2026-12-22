@@ -4,13 +4,23 @@
 
 package frc.robot.mechanisms;
 
+import frc.robot.mechanisms.ExampleMechanismIO.ExampleMechanismIOInputs;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Mechanism;
 
-/** An example mechanism with no hardware. */
+/** An example mechanism. All hardware access goes through its {@link ExampleMechanismIO}. */
 public class ExampleMechanism implements Mechanism {
-  /** Creates a new ExampleMechanism. */
-  public ExampleMechanism() {}
+  private final ExampleMechanismIO m_io;
+  private final ExampleMechanismIOInputs m_inputs = new ExampleMechanismIOInputs();
+
+  /**
+   * Creates a new ExampleMechanism.
+   *
+   * @param io the real, simulated, or blank hardware to use
+   */
+  public ExampleMechanism(ExampleMechanismIO io) {
+    m_io = io;
+  }
 
   /**
    * Example one-shot command factory. The command finishes when its body returns.
@@ -51,17 +61,16 @@ public class ExampleMechanism implements Mechanism {
    * @return value of some boolean mechanism state, such as a digital sensor.
    */
   public boolean exampleCondition() {
-    // Query some boolean state, such as a digital sensor.
-    return false;
+    // Read the cached inputs, never the hardware, so that a whole loop sees the same value.
+    return m_inputs.connected && m_inputs.sensorTriggered;
   }
 
   /**
-   * Reads sensors and updates cached state. Commands v3 mechanisms have no periodic() method, so
+   * Reads the hardware into the cached inputs. Commands v3 mechanisms have no periodic() method, so
    * RobotContainer calls this once per loop before the scheduler runs. Do not command actuators
    * here.
    */
-  public void updateInputs() {}
-
-  /** Updates simulated hardware. RobotContainer calls this once per loop in simulation only. */
-  public void updateSimulation() {}
+  public void updateInputs() {
+    m_io.updateInputs(m_inputs);
+  }
 }
